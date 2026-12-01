@@ -9,6 +9,7 @@ import { BulkProductManager } from "./BulkProductManager";
 
 import { ProductSelect, type ProductSelection } from "./ProductSelect";
 import { VideoPopup } from "../Catalog/VideoPopup";
+import { ImagePopup } from "../Catalog/ImagePopup";
 import { VendorManager } from "./VendorManager";
 import { SettingsManager } from "./SettingsManager";
 
@@ -44,20 +45,24 @@ export function AdminPanel({
     const [draftSelection, setDraftSelection] = useState<ProductSelection | null>(null);
     const [isDashboardOpen, setIsDashboardOpen] = useState(false);
 
-    const [hotspotType, setHotspotType] = useState<"product" | "link" | "video">("product");
+    const [hotspotType, setHotspotType] = useState<"product" | "link" | "video" | "image">("product");
     const [selectedTargetPageId, setSelectedTargetPageId] = useState<string>("");
     const [videoUrlDraft, setVideoUrlDraft] = useState<string>("");
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [imageUrlDraft, setImageUrlDraft] = useState<string>("");
+    const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+    const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
     useEffect(() => {
         if (selectedHotspot) {
             setHotspotType(selectedHotspot.type || "product");
             setSelectedTargetPageId(selectedHotspot.targetPageId || "");
             setVideoUrlDraft(selectedHotspot.videoUrl || "");
+            setImageUrlDraft(selectedHotspot.imageUrl || "");
         } else {
             setHotspotType("product");
             setSelectedTargetPageId("");
             setVideoUrlDraft("");
+            setImageUrlDraft("");
         }
     }, [selectedHotspot]);
 
@@ -80,7 +85,7 @@ export function AdminPanel({
         if (!selectedHotspot) return;
         const updated = allHotspots.map((h) =>
             h.id === selectedHotspot.id
-                ? { ...h, productName: sel.name, productReferencia: sel.referencia, productSize: sel.size, productId: undefined, type: "product" as const, targetPageId: undefined, videoUrl: undefined }
+                ? { ...h, productName: sel.name, productReferencia: sel.referencia, productSize: sel.size, productId: undefined, type: "product" as const, targetPageId: undefined, videoUrl: undefined, imageUrl: undefined }
                 : h
         );
         onUpdateHotspots(updated);
@@ -90,7 +95,7 @@ export function AdminPanel({
     const handleSetProductType = () => {
         if (!selectedHotspot) return;
         const updated = allHotspots.map((h) =>
-            h.id === selectedHotspot.id ? { ...h, type: "product" as const, targetPageId: undefined, videoUrl: undefined } : h
+            h.id === selectedHotspot.id ? { ...h, type: "product" as const, targetPageId: undefined, videoUrl: undefined, imageUrl: undefined } : h
         );
         onUpdateHotspots(updated);
     };
@@ -98,7 +103,7 @@ export function AdminPanel({
     const handleUpdateLink = (targetId: string) => {
         if (!selectedHotspot) return;
         const updated = allHotspots.map((h) =>
-            h.id === selectedHotspot.id ? { ...h, type: "link" as const, targetPageId: targetId, productId: undefined, videoUrl: undefined } : h
+            h.id === selectedHotspot.id ? { ...h, type: "link" as const, targetPageId: targetId, productId: undefined, videoUrl: undefined, imageUrl: undefined } : h
         );
         onUpdateHotspots(updated);
     };
@@ -106,7 +111,15 @@ export function AdminPanel({
     const handleUpdateVideo = (videoUrl: string) => {
         if (!selectedHotspot) return;
         const updated = allHotspots.map((h) =>
-            h.id === selectedHotspot.id ? { ...h, type: "video" as const, videoUrl, productId: undefined, targetPageId: undefined } : h
+            h.id === selectedHotspot.id ? { ...h, type: "video" as const, videoUrl, imageUrl: undefined, productId: undefined, targetPageId: undefined } : h
+        );
+        onUpdateHotspots(updated);
+    };
+
+    const handleUpdateImage = (imageUrl: string) => {
+        if (!selectedHotspot) return;
+        const updated = allHotspots.map((h) =>
+            h.id === selectedHotspot.id ? { ...h, type: "image" as const, imageUrl, videoUrl: undefined, productId: undefined, targetPageId: undefined } : h
         );
         onUpdateHotspots(updated);
     };
@@ -151,7 +164,7 @@ export function AdminPanel({
                 heightPct: draftHotspot.heightPct,
                 type: "link"
             };
-        } else {
+        } else if (hotspotType === "video") {
             newHotspot = {
                 id: generateId("admin-"),
                 pageId,
@@ -162,6 +175,17 @@ export function AdminPanel({
                 heightPct: draftHotspot.heightPct,
                 type: "video"
             };
+        } else {
+            newHotspot = {
+                id: generateId("admin-"),
+                pageId,
+                imageUrl: imageUrlDraft,
+                xPct: draftHotspot.xPct,
+                yPct: draftHotspot.yPct,
+                widthPct: draftHotspot.widthPct,
+                heightPct: draftHotspot.heightPct,
+                type: "image"
+            };
         }
 
         onUpdateHotspots([...allHotspots, newHotspot]);
@@ -169,6 +193,7 @@ export function AdminPanel({
         setDraftSelection(null);
         setSelectedTargetPageId("");
         setVideoUrlDraft("");
+        setImageUrlDraft("");
     };
 
     const handleClearPage = () => {
@@ -227,6 +252,15 @@ export function AdminPanel({
                                 >
                                     Video
                                 </button>
+                                <button
+                                    onClick={() => {
+                                        setHotspotType("image");
+                                        if (isEditing) handleUpdateImage(imageUrlDraft);
+                                    }}
+                                    className={cn("flex-1 text-xs font-bold py-2 rounded-lg transition-all", hotspotType === "image" ? "bg-white shadow text-black" : "text-gray-500 hover:text-gray-700")}
+                                >
+                                    Image
+                                </button>
                             </div>
 
                             {hotspotType === "product" ? (
@@ -261,7 +295,7 @@ export function AdminPanel({
                                         ))}
                                     </select>
                                 </div>
-                            ) : (
+                            ) : hotspotType === "video" ? (
                                 <div className="mb-4 space-y-2">
                                     <label className="text-xs font-bold text-gray-700">Video URL</label>
                                     <input
@@ -277,11 +311,35 @@ export function AdminPanel({
                                     />
                                     {videoUrlDraft && (
                                         <button
-                                            onClick={() => setPreviewUrl(videoUrlDraft)}
+                                            onClick={() => setPreviewVideoUrl(videoUrlDraft)}
                                             className="w-full mt-2 py-2.5 bg-blue-50 border border-blue-100 rounded-xl text-[10px] font-bold text-blue-600 hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                         >
                                             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                                             Preview Video
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="mb-4 space-y-2">
+                                    <label className="text-xs font-bold text-gray-700">Image URL</label>
+                                    <input
+                                        type="text"
+                                        placeholder="https://... (size guide image)"
+                                        value={imageUrlDraft}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setImageUrlDraft(val);
+                                            if (isEditing) handleUpdateImage(val);
+                                        }}
+                                        className="w-full p-3 rounded-xl border border-gray-200 bg-white text-sm focus:ring-2 focus:ring-black outline-none transition-all"
+                                    />
+                                    {imageUrlDraft && (
+                                        <button
+                                            onClick={() => setPreviewImageUrl(imageUrlDraft)}
+                                            className="w-full mt-2 py-2.5 bg-blue-50 border border-blue-100 rounded-xl text-[10px] font-bold text-blue-600 hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                        >
+                                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5.2-5.2a1 1 0 0 0-1.4 0L5 20"/></svg>
+                                            Preview Image
                                         </button>
                                     )}
                                 </div>
@@ -303,7 +361,9 @@ export function AdminPanel({
                                                 ? !draftSelection
                                                 : hotspotType === "link"
                                                     ? !selectedTargetPageId
-                                                    : !videoUrlDraft
+                                                    : hotspotType === "video"
+                                                        ? !videoUrlDraft
+                                                        : !imageUrlDraft
                                         }
                                         className="flex-1 cursor-pointer bg-black text-white py-3 rounded-xl hover:bg-gray-800 disabled:opacity-30 font-bold text-xs transition-colors"
                                     >
@@ -312,13 +372,14 @@ export function AdminPanel({
                                 )}
 
                                 <button
-                                    onClick={() => {
-                                        onCloseEditor();
-                                        onClearDraft();
-                                        setVideoUrlDraft("");
-                                        setDraftSelection(null);
-                                        setSelectedTargetPageId("");
-                                    }}
+                                        onClick={() => {
+                                            onCloseEditor();
+                                            onClearDraft();
+                                            setVideoUrlDraft("");
+                                            setImageUrlDraft("");
+                                            setDraftSelection(null);
+                                            setSelectedTargetPageId("");
+                                        }}
                                     className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl hover:bg-gray-200 font-bold text-xs transition-colors"
                                 >
                                     Cancel
@@ -326,11 +387,19 @@ export function AdminPanel({
                             </div>
                         </>
                 </div>
-                {previewUrl && (
+                {previewVideoUrl && (
                     <div className="pointer-events-auto">
                         <VideoPopup
-                            videoUrl={previewUrl}
-                            onClose={() => setPreviewUrl(null)}
+                            videoUrl={previewVideoUrl}
+                            onClose={() => setPreviewVideoUrl(null)}
+                        />
+                    </div>
+                )}
+                {previewImageUrl && (
+                    <div className="pointer-events-auto">
+                        <ImagePopup
+                            imageUrl={previewImageUrl}
+                            onClose={() => setPreviewImageUrl(null)}
                         />
                     </div>
                 )}

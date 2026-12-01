@@ -6,6 +6,7 @@ import { fetchHotspots, saveHotspotsToS3, loadPagesConfig, mergePagesWithStatic 
 import { AdminPanel } from "../Admin/AdminPanel";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { VideoPopup } from "./VideoPopup";
+import { ImagePopup } from "./ImagePopup";
 
 import { Flipbook } from "./Flipbook";
 
@@ -97,6 +98,7 @@ export function CatalogViewer({ isAdmin }: CatalogViewerProps) {
     const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(null);
     const [draftHotspot, setDraftHotspot] = useState<{ xPct: number; yPct: number; pageId: string; widthPct?: number; heightPct?: number } | null>(null);
     const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+    const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
 
     // Clear admin state when changing pages
     useEffect(() => {
@@ -125,6 +127,8 @@ export function CatalogViewer({ isAdmin }: CatalogViewerProps) {
             } else if (hotspot.type === "video" && hotspot.videoUrl) {
                 // Trigger full-screen video popup!
                 setActiveVideoUrl(hotspot.videoUrl);
+            } else if (hotspot.type === "image" && hotspot.imageUrl) {
+                setActiveImageUrl(hotspot.imageUrl);
             } else {
                 // Normal user clicked a hotspot on an index page
                 const indexPages = ["001", "002", "003", "004", "005"];
@@ -258,6 +262,12 @@ export function CatalogViewer({ isAdmin }: CatalogViewerProps) {
                 <VideoPopup
                     videoUrl={activeVideoUrl}
                     onClose={() => setActiveVideoUrl(null)}
+                />
+            )}
+            {activeImageUrl && (
+                <ImagePopup
+                    imageUrl={activeImageUrl}
+                    onClose={() => setActiveImageUrl(null)}
                 />
             )}
         </div>

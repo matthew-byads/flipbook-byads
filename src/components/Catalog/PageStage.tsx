@@ -155,8 +155,8 @@ export const PageStage = forwardRef<HTMLDivElement, PageStageProps>(({
         if (isAdmin) {
             // Admin mode: always open the editor
             onHotspotClick(hotspot);
-        } else if (hotspot.type === "link" || hotspot.type === "video") {
-            // Navigation / video hotspots: delegate to CatalogViewer
+        } else if (hotspot.type === "link" || hotspot.type === "video" || hotspot.type === "image") {
+            // Navigation / media hotspots: delegate to CatalogViewer
             onHotspotClick(hotspot);
         } else {
             // Regular product hotspot on a detail page: show popover inline
